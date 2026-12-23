@@ -128,6 +128,85 @@ class ApiTests(unittest.TestCase):
 
 
 class CliTests(unittest.TestCase):
+    def test_plot_writes_png_and_replaces_previous_image(self):
+        async def fake_fetch(cities):
+            return [
+                {
+                    "city": "A",
+                    "temperature_c": 10,
+                    "humidity_percent": 60,
+                    "wind_speed_ms": 3,
+                },
+                {
+                    "city": "B",
+                    "temperature_c": 20,
+                    "humidity_percent": 80,
+                    "wind_speed_ms": 5,
+                },
+            ], []
+
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            contextlib.chdir(directory),
+            patch("weather.cli.fetch_cities", side_effect=fake_fetch),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            Path("weather.png").write_bytes(b"old image")
+            self.assertEqual(
+                cli.main(["A", "B", "--plot", "--min-temperature", "15"]), 0
+            )
+            self.assertTrue(
+                Path("weather.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+            )
+            result = pd.read_csv("weather_data.csv")
+            self.assertEqual(result["City"].tolist(), ["B"])
+
+    def test_without_plot_leaves_existing_image_untouched(self):
+        async def fake_fetch(cities):
+            return [], []
+
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            contextlib.chdir(directory),
+            patch("weather.cli.fetch_cities", side_effect=fake_fetch),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            Path("weather.png").write_bytes(b"old image")
+            self.assertEqual(cli.main(["A"]), 0)
+            self.assertEqual(Path("weather.png").read_bytes(), b"old image")
+
+    def test_plot_with_no_results_replaces_previous_image(self):
+        async def fake_fetch(cities):
+            return [], []
+
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            contextlib.chdir(directory),
+            patch("weather.cli.fetch_cities", side_effect=fake_fetch),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            Path("weather.png").write_bytes(b"old image")
+            self.assertEqual(cli.main(["A", "--plot"]), 0)
+            self.assertTrue(
+                Path("weather.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+            )
+
+    def test_plot_write_error_is_reported(self):
+        async def fake_fetch(cities):
+            return [], []
+
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            contextlib.chdir(directory),
+            patch("weather.cli.fetch_cities", side_effect=fake_fetch),
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()) as errors,
+        ):
+            Path("weather.png").mkdir()
+            self.assertEqual(cli.main(["A", "--plot"]), 1)
+            self.assertIn("Could not write weather.png", errors.getvalue())
+            self.assertTrue(Path("weather_data.csv").exists())
+
     def test_writes_default_csv_filename(self):
         async def fake_fetch(cities):
             return [], []

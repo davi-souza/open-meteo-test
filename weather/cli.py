@@ -37,6 +37,9 @@ def main(argv=None) -> int:
     )
     parser.add_argument("--sort-by", choices=FIELDS, help="Field to sort by")
     parser.add_argument(
+        "--plot", action="store_true", help="Save graphs to weather.png"
+    )
+    parser.add_argument(
         "--descending", action="store_true", help="Sort in descending order"
     )
 
@@ -74,5 +77,15 @@ def main(argv=None) -> int:
 
     print(result.to_string(index=False, float_format=lambda value: f"{value:.2f}"))
     print(f"Wrote {len(result)} row(s) to {OUTPUT}", file=sys.stderr)
+
+    if args.plot:
+        from weather.plot import save_plot
+
+        try:
+            save_plot(result, Path("weather.png"))
+        except OSError as exc:
+            print(f"Could not write weather.png: {exc}", file=sys.stderr)
+            return 1
+        print("Wrote weather.png")
 
     return 1 if errors else 0

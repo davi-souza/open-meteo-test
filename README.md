@@ -37,6 +37,14 @@ docker compose run --rm weather python -m weather "London" "Paris" \
 
 Available filter pairs are `--min-temperature` / `--max-temperature`, `--min-wind-speed` / `--max-wind-speed`, and `--min-humidity` / `--max-humidity`. `--sort-by` accepts `temperature`, `wind-speed`, or `humidity`; sorting is ascending unless `--descending` is supplied. Run `docker compose run --rm weather python -m weather --help` for usage.
 
+Add `--plot` to save `weather.png` in the project directory:
+
+```sh
+docker compose run --rm weather python -m weather "London" "Paris" --plot
+```
+
+The image contains separate bar charts for temperature in Celsius, humidity, and wind speed in meters per second. The cities and values reflect the same filters and ordering as the CSV. Each run with `--plot` overwrites the image, including when no rows remain; without the flag, an existing image is left untouched. No graphical display is required.
+
 Each city is resolved and then queried for current weather. Up to 10 cities are processed concurrently using `asyncio` and threads for the synchronous `requests` calls. A failed city is reported on standard error; successful cities are still written to the CSV and the command exits with status 1. If every city fails, the CSV contains headers only. An empty result after filtering is also written with headers, and exits successfully if no city failed.
 
 ## Tests
