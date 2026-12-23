@@ -15,6 +15,8 @@ docker compose run --rm weather python -m weather "London" "Paris" "São Paulo"
 
 The file `weather.csv` is written in the project directory and overwritten on each run. Its contents are also displayed as an aligned table in the terminal. Its columns are `City`, `Temperature (C)`, `Temperature (F)`, `Humidity (%)`, `Wind Speed (m/s)`, and `Wind Speed (mph)`, in that order. Numeric values are written with at most two decimal places. Conversions are performed after the API data is loaded into a pandas DataFrame. Filtering and sorting use the values before output formatting. Rows retain input order unless sorted.
 
+The table is sent to standard output, so append `> results.txt` to the command to save it separately. The row count and errors are sent to standard error. The redirected output is an aligned table, not CSV; `weather.csv` remains the CSV file.
+
 Filters are inclusive and use Celsius, meters per second, and percent. Combine any minimum and maximum filters:
 
 ```sh

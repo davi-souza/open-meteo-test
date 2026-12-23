@@ -147,6 +147,7 @@ class CliTests(unittest.TestCase):
             patch("weather.cli.fetch_cities", side_effect=fake_fetch),
             patch("weather.cli.OUTPUT", Path(directory) / "weather.csv"),
             contextlib.redirect_stdout(io.StringIO()) as output,
+            contextlib.redirect_stderr(io.StringIO()) as errors,
         ):
             self.assertEqual(cli.main(["A"]), 0)
             with (Path(directory) / "weather.csv").open(newline="") as file:
@@ -156,6 +157,10 @@ class CliTests(unittest.TestCase):
         lines = output.getvalue().splitlines()
         self.assertTrue(all(column in lines[0] for column in EXPECTED_COLUMNS))
         self.assertEqual(lines[1].split(), result[1])
+        self.assertEqual(len(lines), 2)
+        self.assertEqual(
+            errors.getvalue(), f"Wrote 1 row(s) to {directory}/weather.csv\n"
+        )
 
     def test_empty_result_is_shown_in_terminal(self):
         async def fake_fetch(cities):
@@ -188,12 +193,18 @@ class CliTests(unittest.TestCase):
             tempfile.TemporaryDirectory() as directory,
             patch("weather.cli.fetch_cities", side_effect=fake_fetch),
             patch("weather.cli.OUTPUT", Path(directory) / "weather.csv"),
-            contextlib.redirect_stderr(io.StringIO()),
+            contextlib.redirect_stdout(io.StringIO()) as output,
+            contextlib.redirect_stderr(io.StringIO()) as errors,
         ):
             self.assertEqual(cli.main(["A", "bad"]), 1)
             result = pd.read_csv(Path(directory) / "weather.csv")
             self.assertEqual(result.columns.tolist(), EXPECTED_COLUMNS)
             self.assertEqual(result["City"].tolist(), ["A"])
+            self.assertEqual(len(output.getvalue().splitlines()), 2)
+            self.assertEqual(
+                errors.getvalue(),
+                f"bad: not found\nWrote 1 row(s) to {directory}/weather.csv\n",
+            )
 
     def test_inverted_range_is_rejected(self):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
