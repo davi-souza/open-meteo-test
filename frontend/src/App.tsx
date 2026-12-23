@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import {
   Bar,
   BarChart,
@@ -94,6 +94,19 @@ export default function App() {
   const [result, setResult] = useState<WeatherResponse | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const resultsRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (result) {
+      const reducedMotion = window.matchMedia(
+        '(prefers-reduced-motion: reduce)',
+      ).matches;
+      resultsRef.current?.scrollIntoView({
+        block: 'start',
+        behavior: reducedMotion ? 'instant' : 'smooth',
+      });
+    }
+  }, [result]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -155,7 +168,7 @@ export default function App() {
           <textarea
             id="cities"
             rows={4}
-            placeholder={'São Paulo\nLisboa\nTokyo'}
+            placeholder={'São Paulo\nLisbon\nTokyo'}
             value={cities}
             onChange={(e) => setCities(e.target.value)}
             required
@@ -229,7 +242,7 @@ export default function App() {
         )}
       </section>
       {result && (
-        <section className="results">
+        <section className="results" ref={resultsRef}>
           <div className="section-heading">
             <div>
               <span className="step">02 / RESULTS</span>

@@ -8,6 +8,7 @@ describe('English interface', () => {
     const html = renderToStaticMarkup(<App />);
     expect(html).toContain('Choose cities');
     expect(html).toContain('One city per line');
+    expect(html).toContain('Lisbon');
     expect(html).toContain('Consult data');
     expect(html).toContain('Current data provided by Open-Meteo');
   });
