@@ -1,0 +1,8 @@
+City,Temperature (C),Temperature (F),Humidity (%),Wind Speed (m/s),Wind Speed (mph)
+Paris,6.50,43.70,84.00,1.12,2.51
+Rome,6.50,43.70,87.00,1.08,2.42
+New York,2.30,36.14,77.00,2.13,4.76
+Tokyo,10.50,50.90,49.00,0.82,1.83
+London,6.80,44.24,80.00,2.80,6.26
+Lisboa,26.30,79.34,84.00,2.53,5.66
+Fortaleza,27.50,81.50,79.00,4.16,9.31

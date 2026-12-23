@@ -1,0 +1,184 @@
+import asyncio
+import contextlib
+import csv
+import io
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+import pandas as pd
+
+from weather import cli, open_meteo, processing
+
+EXPECTED_COLUMNS = [
+    "City",
+    "Temperature (C)",
+    "Temperature (F)",
+    "Humidity (%)",
+    "Wind Speed (m/s)",
+    "Wind Speed (mph)",
+]
+
+
+class ProcessingTests(unittest.TestCase):
+    def test_converts_filters_and_sorts(self):
+        rows = [
+            {
+                "city": "A",
+                "region": "",
+                "country": "X",
+                "time": "2026-01-01T12:00",
+                "temperature_c": 0,
+                "wind_speed_ms": 10,
+                "humidity_percent": 40,
+            },
+            {
+                "city": "B",
+                "region": "",
+                "country": "Y",
+                "time": "2026-01-01T12:00",
+                "temperature_c": 20,
+                "wind_speed_ms": 1,
+                "humidity_percent": 80,
+            },
+        ]
+        result = processing.prepare(
+            rows, {"humidity_percent": (30, 90)}, "temperature_c", True
+        )
+        self.assertEqual(result.columns.tolist(), EXPECTED_COLUMNS)
+        self.assertEqual(result["City"].tolist(), ["B", "A"])
+        self.assertEqual(result["Temperature (F)"].tolist(), [68, 32])
+        self.assertEqual(result["Humidity (%)"].tolist(), [80, 40])
+        self.assertEqual(result["Wind Speed (m/s)"].tolist(), [1, 10])
+        self.assertAlmostEqual(result["Wind Speed (mph)"].iloc[1], 22.36936, places=4)
+        self.assertEqual(
+            len(processing.prepare(rows, {"temperature_c": (1, None)}, None, False)), 1
+        )
+
+    def test_empty_result_has_headers(self):
+        self.assertEqual(
+            processing.prepare([], {}, None, False).columns.tolist(), EXPECTED_COLUMNS
+        )
+
+
+class ApiTests(unittest.TestCase):
+    def test_requests_first_location_and_current_conditions(self):
+        location = {
+            "name": "London",
+            "admin1": "England",
+            "country": "United Kingdom",
+            "latitude": 51.5,
+            "longitude": -0.1,
+        }
+        current = {
+            "time": "2026-01-01T12:00",
+            "temperature_2m": 10,
+            "relative_humidity_2m": 70,
+            "wind_speed_10m": 2,
+        }
+        responses = [
+            Mock(**{"json.return_value": {"results": [location]}}),
+            Mock(**{"json.return_value": {"current": current}}),
+        ]
+        with patch("weather.open_meteo.requests.get", side_effect=responses) as get:
+            row = open_meteo.fetch_city("London")
+        self.assertEqual(row["temperature_c"], 10)
+        self.assertEqual(row["region"], "England")
+        self.assertEqual(row["time"], current["time"])
+        self.assertEqual(
+            get.call_args_list[1].kwargs["params"]["wind_speed_unit"], "ms"
+        )
+
+    def test_missing_location_and_invalid_weather_are_errors(self):
+        with (
+            patch(
+                "weather.open_meteo.requests.get",
+                return_value=Mock(**{"json.return_value": {}}),
+            ),
+            self.assertRaises(open_meteo.CityError),
+        ):
+            open_meteo.fetch_city("Missing")
+        responses = [
+            Mock(
+                **{
+                    "json.return_value": {
+                        "results": [{"name": "X", "latitude": 1, "longitude": 2}]
+                    }
+                }
+            ),
+            Mock(**{"json.return_value": {"current": {"time": "bad"}}}),
+        ]
+        with (
+            patch("weather.open_meteo.requests.get", side_effect=responses),
+            self.assertRaises(open_meteo.CityError),
+        ):
+            open_meteo.fetch_city("X")
+
+    def test_partial_failure_preserves_successes(self):
+        def fetch(city):
+            if city == "bad":
+                raise open_meteo.CityError("not found")
+            return {"city": city}
+
+        with patch("weather.open_meteo.fetch_city", side_effect=fetch):
+            rows, errors = asyncio.run(open_meteo.fetch_cities(["good", "bad"]))
+        self.assertEqual(rows, [{"city": "good"}])
+        self.assertEqual(errors, [("bad", "not found")])
+
+
+class CliTests(unittest.TestCase):
+    def test_csv_rounds_all_numeric_columns_to_two_decimal_places(self):
+        row = {
+            "city": "A",
+            "region": "",
+            "country": "X",
+            "time": "2026-01-01T12:00",
+            "temperature_c": 8.9123,
+            "wind_speed_ms": 3.6123,
+            "humidity_percent": 68.1234,
+        }
+
+        async def fake_fetch(cities):
+            return [row], []
+
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch("weather.cli.fetch_cities", side_effect=fake_fetch),
+            patch("weather.cli.OUTPUT", Path(directory) / "weather.csv"),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            self.assertEqual(cli.main(["A"]), 0)
+            with (Path(directory) / "weather.csv").open(newline="") as file:
+                result = list(csv.reader(file))
+        self.assertEqual(result[0], EXPECTED_COLUMNS)
+        self.assertEqual(result[1], ["A", "8.91", "48.04", "68.12", "3.61", "8.08"])
+
+    def test_partial_failure_writes_csv_and_exits_nonzero(self):
+        row = {
+            "city": "A",
+            "region": "",
+            "country": "X",
+            "time": "2026-01-01T12:00",
+            "temperature_c": 0,
+            "wind_speed_ms": 10,
+            "humidity_percent": 40,
+        }
+
+        async def fake_fetch(cities):
+            return [row], [("bad", "not found")]
+
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch("weather.cli.fetch_cities", side_effect=fake_fetch),
+            patch("weather.cli.OUTPUT", Path(directory) / "weather.csv"),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            self.assertEqual(cli.main(["A", "bad"]), 1)
+            result = pd.read_csv(Path(directory) / "weather.csv")
+            self.assertEqual(result.columns.tolist(), EXPECTED_COLUMNS)
+            self.assertEqual(result["City"].tolist(), ["A"])
+
+    def test_inverted_range_is_rejected(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            cli.main(["A", "--min-temperature", "10", "--max-temperature", "2"])

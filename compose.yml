@@ -1,0 +1,6 @@
+services:
+  weather:
+    build: .
+    working_dir: /app
+    volumes:
+      - .:/app
