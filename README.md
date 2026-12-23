@@ -80,3 +80,42 @@ curl -X POST http://localhost:8000/weather \
 ```
 
 The JSON response contains `data`, an array of records with the same columns as the CSV, and `errors`, an array of objects with `city` and `error`. Values are JSON numbers and are not rounded to the CSV's two-decimal display. The API returns HTTP 200 for partial or complete city lookup failures, preserving successful records and reporting each failure in `errors`. Invalid input returns HTTP 422. API requests do not write `weather.csv`.
+
+## Web interface
+
+Start the interface and API with Docker Compose:
+
+```sh
+docker compose up --build frontend
+```
+
+Open http://localhost:5173. Enter one city per line, optionally set filters and sorting, and submit the form. The page displays temperature, humidity, and wind speed for successful results and reports individual city failures. Download the response as a CSV using the button below the charts; the CSV is generated in the browser and contains all six API columns without rounding. An empty result produces a CSV with headers only. The frontend development server proxies API requests to the `api` service.
+
+Frontend checks also run in Docker:
+
+```sh
+docker compose run --rm frontend npm test
+docker compose run --rm frontend npm run build
+```
+
+
+## Frontend lint and formatting
+
+Biome checks the frontend's TypeScript, JSX, CSS, JSON, and HTML. Rebuild the
+frontend image after dependency changes, then run the checks inside Docker:
+
+```sh
+docker compose build frontend
+docker compose run --rm --no-deps frontend npm run check
+```
+
+To format the frontend files in the project directory, mount them into the
+container and run the formatter installed in the image:
+
+```sh
+docker compose run --rm --no-deps -v "$PWD/frontend:/workspace" -w /workspace frontend /app/node_modules/.bin/biome format --write .
+```
+
+Run `biome check --write .` in the same way to also apply safe lint fixes and
+organize imports. The `lint` and `format` npm scripts are available in the
+frontend container as well.
