@@ -86,6 +86,6 @@ def main(argv=None) -> int:
         except OSError as exc:
             print(f"Could not write weather.png: {exc}", file=sys.stderr)
             return 1
-        print("Wrote weather.png")
+        print("Wrote weather.png", file=sys.stderr)
 
     return 1 if errors else 0

@@ -149,7 +149,8 @@ class CliTests(unittest.TestCase):
             tempfile.TemporaryDirectory() as directory,
             contextlib.chdir(directory),
             patch("weather.cli.fetch_cities", side_effect=fake_fetch),
-            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stdout(io.StringIO()) as output,
+            contextlib.redirect_stderr(io.StringIO()) as errors,
         ):
             Path("weather.png").write_bytes(b"old image")
             self.assertEqual(
@@ -160,6 +161,14 @@ class CliTests(unittest.TestCase):
             )
             result = pd.read_csv("weather_data.csv")
             self.assertEqual(result["City"].tolist(), ["B"])
+            lines = output.getvalue().splitlines()
+            self.assertEqual(len(lines), 2)
+            self.assertTrue(all(column in lines[0] for column in EXPECTED_COLUMNS))
+            self.assertEqual(lines[1].split()[0], "B")
+            self.assertEqual(
+                errors.getvalue(),
+                "Wrote 1 row(s) to weather_data.csv\nWrote weather.png\n",
+            )
 
     def test_without_plot_leaves_existing_image_untouched(self):
         async def fake_fetch(cities):
