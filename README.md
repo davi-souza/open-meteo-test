@@ -79,7 +79,7 @@ curl -X POST http://localhost:8000/weather \
   -d '{"cities":["Paris","Rome","New York","Tokyo","London","Lisboa","Fortaleza"]}'
 ```
 
-The JSON response contains `data`, an array of records with the same columns as the CSV, and `errors`, an array of objects with `city` and `error`. Values are JSON numbers and are not rounded to the CSV's two-decimal display. The API returns HTTP 200 for partial or complete city lookup failures, preserving successful records and reporting each failure in `errors`. Invalid input returns HTTP 422. API requests do not write `weather.csv`.
+The JSON response contains `data`, an array of records with the same columns as the CSV, and `errors`, an array of objects with `city` and `error`. Values are JSON numbers and are not rounded to the CSV's two-decimal display. The API returns HTTP 200 for partial or complete city lookup failures, preserving successful records and reporting each failure in `errors`. Invalid input returns HTTP 422. API requests do not write `weather_data.csv`.
 
 ## Web interface
 
