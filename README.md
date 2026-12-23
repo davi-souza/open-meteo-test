@@ -62,3 +62,21 @@ The first command automatically sorts imports; `ruff format` does not sort them.
 To apply available lint fixes, run `docker compose run --rm weather ruff check --fix .`.
 To check formatting without changing files, run
 `docker compose run --rm weather ruff format --check .`.
+
+## HTTP API
+
+Start the API with Docker Compose:
+
+```sh
+docker compose up --build api
+```
+
+Send a `POST` request to `http://localhost:8000/weather` with a JSON body. The required `cities` array contains one or more nonblank city names. Optional fields use the CLI's units and rules: `min_temperature`, `max_temperature`, `min_wind_speed`, `max_wind_speed`, `min_humidity`, `max_humidity`, `sort_by` (`temperature`, `wind-speed`, or `humidity`), and `descending` (requires `sort_by`). Minimums and maximums are inclusive and each minimum must not exceed its maximum.
+
+```sh
+curl -X POST http://localhost:8000/weather \
+  -H 'Content-Type: application/json' \
+  -d '{"cities":["Paris","Rome","New York","Tokyo","London","Lisboa","Fortaleza"]}'
+```
+
+The JSON response contains `data`, an array of records with the same columns as the CSV, and `errors`, an array of objects with `city` and `error`. Values are JSON numbers and are not rounded to the CSV's two-decimal display. The API returns HTTP 200 for partial or complete city lookup failures, preserving successful records and reporting each failure in `errors`. Invalid input returns HTTP 422. API requests do not write `weather.csv`.
