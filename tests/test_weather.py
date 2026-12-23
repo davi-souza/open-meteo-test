@@ -128,6 +128,20 @@ class ApiTests(unittest.TestCase):
 
 
 class CliTests(unittest.TestCase):
+    def test_writes_default_csv_filename(self):
+        async def fake_fetch(cities):
+            return [], []
+
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            contextlib.chdir(directory),
+            patch("weather.cli.fetch_cities", side_effect=fake_fetch),
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            self.assertEqual(cli.main(["London"]), 0)
+            self.assertTrue(Path("weather_data.csv").is_file())
+
     def test_csv_rounds_all_numeric_columns_to_two_decimal_places(self):
         row = {
             "city": "A",
@@ -145,12 +159,12 @@ class CliTests(unittest.TestCase):
         with (
             tempfile.TemporaryDirectory() as directory,
             patch("weather.cli.fetch_cities", side_effect=fake_fetch),
-            patch("weather.cli.OUTPUT", Path(directory) / "weather.csv"),
+            patch("weather.cli.OUTPUT", Path(directory) / "weather_data.csv"),
             contextlib.redirect_stdout(io.StringIO()) as output,
             contextlib.redirect_stderr(io.StringIO()) as errors,
         ):
             self.assertEqual(cli.main(["A"]), 0)
-            with (Path(directory) / "weather.csv").open(newline="") as file:
+            with (Path(directory) / "weather_data.csv").open(newline="") as file:
                 result = list(csv.reader(file))
         self.assertEqual(result[0], EXPECTED_COLUMNS)
         self.assertEqual(result[1], ["A", "8.91", "48.04", "68.12", "3.61", "8.08"])
@@ -159,7 +173,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(lines[1].split(), result[1])
         self.assertEqual(len(lines), 2)
         self.assertEqual(
-            errors.getvalue(), f"Wrote 1 row(s) to {directory}/weather.csv\n"
+            errors.getvalue(), f"Wrote 1 row(s) to {directory}/weather_data.csv\n"
         )
 
     def test_empty_result_is_shown_in_terminal(self):
@@ -169,7 +183,7 @@ class CliTests(unittest.TestCase):
         with (
             tempfile.TemporaryDirectory() as directory,
             patch("weather.cli.fetch_cities", side_effect=fake_fetch),
-            patch("weather.cli.OUTPUT", Path(directory) / "weather.csv"),
+            patch("weather.cli.OUTPUT", Path(directory) / "weather_data.csv"),
             contextlib.redirect_stdout(io.StringIO()) as output,
         ):
             self.assertEqual(cli.main(["A"]), 0)
@@ -192,18 +206,18 @@ class CliTests(unittest.TestCase):
         with (
             tempfile.TemporaryDirectory() as directory,
             patch("weather.cli.fetch_cities", side_effect=fake_fetch),
-            patch("weather.cli.OUTPUT", Path(directory) / "weather.csv"),
+            patch("weather.cli.OUTPUT", Path(directory) / "weather_data.csv"),
             contextlib.redirect_stdout(io.StringIO()) as output,
             contextlib.redirect_stderr(io.StringIO()) as errors,
         ):
             self.assertEqual(cli.main(["A", "bad"]), 1)
-            result = pd.read_csv(Path(directory) / "weather.csv")
+            result = pd.read_csv(Path(directory) / "weather_data.csv")
             self.assertEqual(result.columns.tolist(), EXPECTED_COLUMNS)
             self.assertEqual(result["City"].tolist(), ["A"])
             self.assertEqual(len(output.getvalue().splitlines()), 2)
             self.assertEqual(
                 errors.getvalue(),
-                f"bad: not found\nWrote 1 row(s) to {directory}/weather.csv\n",
+                f"bad: not found\nWrote 1 row(s) to {directory}/weather_data.csv\n",
             )
 
     def test_inverted_range_is_rejected(self):

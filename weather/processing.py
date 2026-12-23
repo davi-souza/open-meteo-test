@@ -23,6 +23,7 @@ def prepare(
             if column not in {"temperature_f", "wind_speed_mph"}
         ],
     )
+    # Convert before formatting so filtering and sorting retain full precision.
     frame["temperature_f"] = frame["temperature_c"] * 9 / 5 + 32
     frame["wind_speed_mph"] = frame["wind_speed_ms"] * 2.2369362920544
     for column, (minimum, maximum) in filters.items():

@@ -1,6 +1,6 @@
 # Weather Data Scraping
 
-A small CLI that fetches the latest current conditions available from Open-Meteo for a list of cities and writes `weather.csv`. It uses Open-Meteo's first geocoding match for each input; add a region or country to the city name to narrow the search. Current conditions come from weather models, not necessarily live measurements.
+A small CLI that fetches the latest current conditions available from Open-Meteo for a list of cities and writes `weather_data.csv`. It uses Open-Meteo's first geocoding match for each input; add a region or country to the city name to narrow the search. Current conditions come from weather models, not necessarily live measurements.
 
 ## Requirements
 
@@ -10,12 +10,14 @@ Docker and Docker Compose. Python and packages run inside the container. The ima
 
 ```sh
 docker compose build
-docker compose run --rm weather python -m weather "London" "Paris" "São Paulo"
+docker compose run --rm weather python -m weather \
+  "Paris" "Rome" "New York" "Tokyo" "London" \
+  "Lisbon" "Fortaleza" "Berlin" "Sydney" "Cape Town"
 ```
 
-The file `weather.csv` is written in the project directory and overwritten on each run. Its contents are also displayed as an aligned table in the terminal. Its columns are `City`, `Temperature (C)`, `Temperature (F)`, `Humidity (%)`, `Wind Speed (m/s)`, and `Wind Speed (mph)`, in that order. Numeric values are written with at most two decimal places. Conversions are performed after the API data is loaded into a pandas DataFrame. Filtering and sorting use the values before output formatting. Rows retain input order unless sorted.
+The file `weather_data.csv` is written in the project directory and overwritten on each run. Its contents are also displayed as an aligned table in the terminal. Its columns are `City`, `Temperature (C)`, `Temperature (F)`, `Humidity (%)`, `Wind Speed (m/s)`, and `Wind Speed (mph)`, in that order. Numeric values are written with at most two decimal places. Conversions are performed after the API data is loaded into a pandas DataFrame. Filtering and sorting use the values before output formatting. Rows retain input order unless sorted.
 
-The table is sent to standard output, so append `> results.txt` to the command to save it separately. The row count and errors are sent to standard error. The redirected output is an aligned table, not CSV; `weather.csv` remains the CSV file.
+The table is sent to standard output, so append `> results.txt` to the command to save it separately. The row count and errors are sent to standard error. The redirected output is an aligned table, not CSV; `weather_data.csv` remains the CSV file.
 
 Filters are inclusive and use Celsius, meters per second, and percent. Combine any minimum and maximum filters:
 

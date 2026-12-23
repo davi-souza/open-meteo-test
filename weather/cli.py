@@ -9,7 +9,7 @@ from pathlib import Path
 from weather.open_meteo import fetch_cities
 from weather.processing import prepare
 
-OUTPUT = Path("weather.csv")
+OUTPUT = Path("weather_data.csv")
 FIELDS = {
     "temperature": "temperature_c",
     "wind-speed": "wind_speed_ms",
@@ -29,7 +29,7 @@ def finite_number(value: str) -> float:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
-        description="Save current weather for cities to weather.csv."
+        description="Save current weather for cities to weather_data.csv."
     )
 
     parser.add_argument(

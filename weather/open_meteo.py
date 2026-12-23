@@ -60,6 +60,7 @@ def fetch_city(city: str) -> dict:
         if not locations:
             raise CityError("Location not found")
 
+        # Use the API's first match when a city name is ambiguous.
         location = locations[0]
 
         response = requests.get(
