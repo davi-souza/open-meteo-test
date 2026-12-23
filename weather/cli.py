@@ -72,6 +72,7 @@ def main(argv=None) -> int:
     for city, error in errors:
         print(f"{city}: {error}", file=sys.stderr)
 
+    print(result.to_string(index=False, float_format=lambda value: f"{value:.2f}"))
     print(f"Wrote {len(result)} row(s) to {OUTPUT}")
 
     return 1 if errors else 0

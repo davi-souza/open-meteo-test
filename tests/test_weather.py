@@ -146,13 +146,29 @@ class CliTests(unittest.TestCase):
             tempfile.TemporaryDirectory() as directory,
             patch("weather.cli.fetch_cities", side_effect=fake_fetch),
             patch("weather.cli.OUTPUT", Path(directory) / "weather.csv"),
-            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stdout(io.StringIO()) as output,
         ):
             self.assertEqual(cli.main(["A"]), 0)
             with (Path(directory) / "weather.csv").open(newline="") as file:
                 result = list(csv.reader(file))
         self.assertEqual(result[0], EXPECTED_COLUMNS)
         self.assertEqual(result[1], ["A", "8.91", "48.04", "68.12", "3.61", "8.08"])
+        lines = output.getvalue().splitlines()
+        self.assertTrue(all(column in lines[0] for column in EXPECTED_COLUMNS))
+        self.assertEqual(lines[1].split(), result[1])
+
+    def test_empty_result_is_shown_in_terminal(self):
+        async def fake_fetch(cities):
+            return [], []
+
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch("weather.cli.fetch_cities", side_effect=fake_fetch),
+            patch("weather.cli.OUTPUT", Path(directory) / "weather.csv"),
+            contextlib.redirect_stdout(io.StringIO()) as output,
+        ):
+            self.assertEqual(cli.main(["A"]), 0)
+        self.assertTrue(all(column in output.getvalue() for column in EXPECTED_COLUMNS))
 
     def test_partial_failure_writes_csv_and_exits_nonzero(self):
         row = {
