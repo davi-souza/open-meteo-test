@@ -2,6 +2,14 @@
 
 A small CLI that fetches the latest current conditions available from Open-Meteo for a list of cities and writes `weather_data.csv`. It uses Open-Meteo's first geocoding match for each input; add a region or country to the city name to narrow the search. Current conditions come from weather models, not necessarily live measurements.
 
+## Branches
+
+- `main` contains the required exercise implementation.
+- `feat/cli-plot` adds optional Matplotlib charts saved as a PNG by the CLI.
+- `feat/ui-impl` adds a FastAPI backend and a web interface with charts and CSV download.
+
+Switch to either feature branch with `git switch <branch-name>` and see its README for instructions.
+
 ## Requirements
 
 Docker and Docker Compose. Python and packages run inside the container. The image uses Python 3.14.10 and Alpine 3.25; `requirements.txt` pins both direct and transitive Python dependencies.
